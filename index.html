@@ -93,6 +93,11 @@
 <div id="page">
   <div id="illust"></div>
 
+  <section id="intro">
+    <p class="text" id="intro-line"></p>
+    <button class="choice" id="intro-btn" onclick="advanceIntro()"></button>
+  </section>
+
   <div id="event-area"></div>
 
   <section id="clear">
@@ -112,7 +117,7 @@
 
 <script>
 /* ── 엔진 ── */
-var state  = { hp: 2, mental: 2, money: 2 };
+var state  = { hp: 3, mental: 2, money: 2 };
 var ICONS  = { hp: { on:'❤️', off:'🖤' }, mental: { on:'🧍', off:'<span style="filter:brightness(0)">🧍</span>' }, money: { on:'🪙', off:'⚫' } };
 var LABEL  = { hp: '❤️', mental: '🧍', money: '🪙' };
 var registry = {};   // id → event data
@@ -157,13 +162,48 @@ function applyStats(d) {
 }
 
 function showSection(id) {
-  document.querySelectorAll('#event-area section, #clear, #gameover').forEach(function(s) {
+  document.querySelectorAll('#event-area section, #clear, #gameover, #intro').forEach(function(s) {
     s.classList.remove('active');
   });
   document.getElementById(id).classList.add('active');
   var m = id.match(/^ev(.+?)-/);
   var ev = m && registry[m[1]];
   document.getElementById('illust').innerHTML = ev && ev.img ? '<img src="'+ev.img+'" alt="">' : '';
+}
+
+/* ── 인트로 ── */
+var introSteps = [
+  { text: "(지직... 지지직... 낡은 무전기에서 거친 마찰음이 흘러나옵니다.)\n의문의 목소리: \"정신이 좀 드나? 내 목소리 들리면 대답해.\"", btn: "(눈을 뜬다)" },
+  { text: "당신은 지끈거리는 머리를 부여잡고 몸을 일으킵니다. 차가운 콘크리트 바닥, 코를 찌르는 퀴퀴한 먼지 냄새. 창밖으로는 칠흑 같이 어두운 폐허가 된 도시가 보입니다.", btn: "\"흠... 당신은 누구지? 여긴 어디고?\"" },
+  { text: "의문의 목소리: \"다행이군, 말할 기력은 남아있어서. 내 이름은 알 필요 없어. 여긴 '구역 3', 한때 서울이라 불렸던 곳의 잔해지.\"\n무전기 너머의 사내가 짧게 한숨을 내쉽니다.\n의문의 목소리: \"2050년 '대정전(블랙아웃)' 이후 모든 게 끝났어. 원인 모를 펄스 폭발로 국가의 모든 전력망이 타버렸지. 지금 밖은 남은 건전지 하나, 작동하는 손전등 하나를 차지하기 위해 짐승처럼 싸우는 무법지대야.\"", btn: "(고개를 끄덕인다) \"계속해 봐.\"" },
+  { text: "의문의 목소리: \"네가 쓰러져 있던 곳에서 '엔지니어 배지'를 발견했어. 과학을 좀 아나 보지? 운이 좋았어. 이 미쳐버린 세상에서 살아남으려면 총알보다 '지식'이 더 중요하거든.\"\n의문의 목소리: \"네가 낡은 교과서에서나 봤을 그 지식들 말이야. 높은 곳에서 떨어지는 돌덩이의 파괴력을 계산하고, 한정된 배터리로 얼어 죽지 않게 체온을 유지하며, 굳게 닫힌 벙커 문을 여는 최소한의 힘을 찾아내는 그런 지식들.\"", btn: "\"학교 다닐 때 배웠던 기억이 나는군.\"" },
+  { text: "의문의 목소리: \"다행이네. 네 목표는 간단해. 이 도시 중심부에 있는 '메인 코어 발전소'를 찾아 다시 가동하는 것. 그곳에 도달하기 전까지 돌연변이 짐승들과 약탈자들, 미쳐버린 보안 드론들이 널 노릴 거다.\"\n의문의 목소리: \"명심해. 에너지는 절대 창조되거나 파괴되지 않아. 형태만 바뀔 뿐이지. 네가 가진 에너지에 관한 지식이 곧 힘이다.\"", btn: "(끄덕인다)" },
+  { text: "(쿵! 쾅! 갑자기 당신이 있는 방의 철문이 거칠게 흔들립니다.)\n의문의 목소리: \"이런, 벌써 불청객이 도착했군. 설명은 여기까지다. 당장 눈앞의 위기부터 네 머리로 벗어나 봐. 행운을 빈다.\"\n(무전이 끊어집니다. 철문이 찌그러지며 틈새로 붉은 눈을 번뜩이는 들개 한 마리가 머리를 들이밉니다.)", btn: "무작정 창문 밖으로 뛰어내린다." }
+];
+var introPos = 0;
+
+function showIntro() {
+  introPos = 0;
+  document.getElementById('intro-line').textContent = introSteps[0].text;
+  document.getElementById('intro-btn').textContent  = introSteps[0].btn;
+  document.getElementById('illust').innerHTML = '<img src="무전기.png" alt="">';
+  showSection('intro');
+}
+
+function advanceIntro() {
+  introPos++;
+  if (introPos >= introSteps.length) {
+    document.getElementById('intro-line').textContent = '쾅! 창문 밖으로 몸을 던졌습니다. 콘크리트 바닥에 발이 세게 부딪히며 통증이 밀려옵니다. 아픈 다리를 끌고 열심히 도망칩니다.';
+    document.getElementById('intro-btn').textContent  = '계속 달린다.';
+    applyStats({ hp: -1 });
+    document.getElementById('intro-btn').onclick = function() {
+      document.getElementById('intro-btn').onclick = advanceIntro;
+      startRun();
+    };
+    return;
+  }
+  document.getElementById('intro-line').textContent = introSteps[introPos].text;
+  document.getElementById('intro-btn').textContent  = introSteps[introPos].btn;
 }
 
 function nextEvent(num) {
@@ -307,7 +347,7 @@ function checkAnswer(evId) {
 }
 
 function restart() {
-  state = { hp:2, mental:2, money:2 };
+  state = { hp:3, mental:2, money:2 };
   updateHUD();
   document.getElementById('pg').textContent = '1';
   Object.keys(registry).forEach(function(id) {
@@ -319,7 +359,7 @@ function restart() {
     document.getElementById('ev'+id+'-input').style.display = 'none';
     if (document.getElementById('ans'+id)) document.getElementById('ans'+id).value = '';
   });
-  startRun();
+  showIntro();
 }
 
 updateHUD();
@@ -330,5 +370,5 @@ updateHUD();
 <script src="ev02.js"></script>
 <script>
 /* 첫 번째 사건 표시 */
-startRun();
+showIntro();
 </script>
