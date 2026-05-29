@@ -168,7 +168,9 @@ function showSection(id) {
   document.getElementById(id).classList.add('active');
   var m = id.match(/^ev(.+?)-/);
   var ev = m && registry[m[1]];
-  document.getElementById('illust').innerHTML = ev && ev.img ? '<img src="'+ev.img+'" alt="">' : '';
+  if (id !== 'intro') {
+    document.getElementById('illust').innerHTML = ev && ev.img ? '<img src="'+ev.img+'" alt="">' : '';
+  }
 }
 
 /* ── 인트로 ── */
