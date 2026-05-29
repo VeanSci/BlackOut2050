@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>블랙아웃2050</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #f0ece4; color: #1a1a1a;
+    font-family: 'Noto Serif KR', serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 0 0 60px;
+  }
+  #hud {
+    width: 100%; max-width: 420px; display: flex; align-items: center;
+    justify-content: space-between; padding: 14px 20px 10px; border-bottom: 1px solid #ccc;
+  }
+  .stat { display: flex; align-items: center; gap: 4px; font-family: 'Noto Sans KR', sans-serif; font-size: 12px; color: #555; }
+  .stat-label { font-size: 11px; color: #888; margin-right: 2px; }
+  .icon-bar { display: flex; gap: 2px; font-size: 16px; line-height: 1; }
+  .stat-popup {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: #1a1a1a; color: #fff; font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px; padding: 6px 16px; border-radius: 20px;
+    pointer-events: none; opacity: 1; transition: opacity 0.6s ease; white-space: nowrap; z-index: 999;
+  }
+  .stat-popup.fade { opacity: 0; }
+  #page {
+    width: 100%; max-width: 420px; background: #faf8f4; min-height: 80vh;
+    padding: 32px 28px 48px; position: relative; border-left: 1px solid #ddd; border-right: 1px solid #ddd;
+  }
+  #illust { width: 100%; height: 160px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; overflow: hidden; }
+  #illust:empty { display: none; }
+  #illust img { width: 100%; height: 100%; object-fit: cover; }
+  #illust svg { width: 100%; height: 100%; opacity: 0.18; }
+  p.text { font-size: 15px; line-height: 2; color: #222; margin-bottom: 18px; word-break: keep-all; }
+  .obs-box {
+    border: 1px solid #bbb; background: #f3f0e8; padding: 14px 16px; margin: 20px 0;
+    font-family: 'Noto Sans KR', sans-serif; font-size: 13px; line-height: 1.8; color: #333;
+  }
+  .obs-box b { color: #000; }
+  .puzzle-box {
+    border-top: 2px solid #333; border-bottom: 2px solid #333; padding: 14px 0; margin: 20px 0;
+    font-family: 'Noto Sans KR', sans-serif; font-size: 13px; line-height: 1.9; color: #222;
+  }
+  .input-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  input[type=number] {
+    font-family: 'Noto Sans KR', sans-serif; font-size: 18px; padding: 6px 10px;
+    width: 110px; background: #fff; color: #000; border: 1px solid #888; outline: none; border-radius: 0;
+  }
+  .unit { font-family: 'Noto Sans KR', sans-serif; font-size: 13px; color: #666; }
+  button.confirm {
+    font-family: 'Noto Sans KR', sans-serif; font-size: 13px; padding: 7px 16px;
+    background: #1a1a1a; color: #fff; border: none; cursor: pointer; border-radius: 0;
+  }
+  button.confirm:hover { background: #444; }
+  button.choice {
+    display: block; background: none; border: none; font-family: 'Noto Serif KR', serif;
+    font-size: 15px; color: #1a1a1a; text-align: left; padding: 6px 0; cursor: pointer;
+    border-bottom: 1px solid transparent; margin-bottom: 4px; line-height: 1.9;
+  }
+  button.choice:hover { border-bottom: 1px solid #1a1a1a; }
+  p.result-ok, p.result-no { font-size: 15px; line-height: 2; color: #1a1a1a; margin-bottom: 16px; }
+  .reward-box {
+    font-family: 'Noto Sans KR', sans-serif; font-size: 12px; color: #444;
+    border-left: 3px solid #555; padding: 8px 12px; margin-bottom: 20px; background: #eee;
+  }
+  .penalty-box {
+    font-family: 'Noto Sans KR', sans-serif; font-size: 12px; color: #7a1a1a;
+    border-left: 3px solid #a33; padding: 8px 12px; margin-bottom: 20px; background: #f7eded;
+  }
+  button.next-btn {
+    font-family: 'Noto Serif KR', serif; font-size: 14px; background: none; border: none;
+    cursor: pointer; padding: 4px 0; border-bottom: 1px solid #1a1a1a; color: #1a1a1a; margin-right: 20px;
+  }
+  button.next-btn:hover { color: #555; border-color: #555; }
+  #page-num {
+    position: absolute; bottom: 20px; left: 0; right: 0; text-align: center;
+    font-family: 'Noto Sans KR', sans-serif; font-size: 12px; color: #aaa;
+  }
+  #event-area section { display: none; }
+  #event-area section.active { display: block; }
+  #gameover, #clear { display: none; text-align: center; padding-top: 40px; }
+  #gameover.active, #clear.active { display: block; }
+  #gameover h2 { font-size: 22px; margin-bottom: 16px; color: #7a1a1a; }
+  #clear h2    { font-size: 22px; margin-bottom: 16px; color: #1a1a1a; }
+</style>
+
+<div id="hud">
+  <div class="stat"><span class="stat-label">체력</span><div id="hp" class="icon-bar"></div></div>
+  <div class="stat"><span class="stat-label">멘탈</span><div id="mental" class="icon-bar"></div></div>
+  <div class="stat"><span class="stat-label">돈</span><div id="money" class="icon-bar"></div></div>
+</div>
+
+<div id="page">
+  <div id="illust"></div>
+
+  <div id="event-area"></div>
+
+  <section id="clear">
+    <h2>생존 완료</h2>
+    <p style="color:#666; margin-bottom:24px; font-size:14px;">블랙아웃 2050 — 프로토타입 종료</p>
+    <button class="next-btn" onclick="restart()">처음부터</button>
+  </section>
+
+  <section id="gameover">
+    <h2>사망</h2>
+    <p style="color:#888; margin-bottom:24px; font-size:14px;">체력이 바닥났습니다.</p>
+    <button class="next-btn" onclick="restart()">처음부터</button>
+  </section>
+
+  <div id="page-num">- <span id="pg">1</span> -</div>
+</div>
+
+<script>
+/* ── 엔진 ── */
+var state  = { hp: 2, mental: 2, money: 2 };
+var ICONS  = { hp: { on:'❤️', off:'🖤' }, mental: { on:'🧍', off:'<span style="filter:brightness(0)">🧍</span>' }, money: { on:'🪙', off:'⚫' } };
+var LABEL  = { hp: '❤️', mental: '🧍', money: '🪙' };
+var registry = {};   // id → event data
+var stepIdx  = {};   // id → current step index
+var order    = [];   // 섞인 사건 순서
+var orderPos = 0;    // 현재 위치
+
+/* 사건 파일이 호출하는 등록 함수 */
+var Game = {
+  registerEvent: function(ev) {
+    registry[ev.id] = ev;
+    renderEvent(ev);
+  }
+};
+
+function updateHUD() {
+  ['hp','mental','money'].forEach(function(k) {
+    var el = document.getElementById(k), html = '';
+    for (var i = 0; i < 3; i++) html += i < state[k] ? ICONS[k].on : ICONS[k].off;
+    el.innerHTML = html;
+  });
+}
+
+function showPopup(text) {
+  var el = document.createElement('div');
+  el.className = 'stat-popup';
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(function() { el.classList.add('fade'); }, 800);
+  setTimeout(function() { el.remove(); }, 1400);
+}
+
+function applyStats(d) {
+  var msgs = [];
+  ['hp','mental','money'].forEach(function(k) {
+    if (!d[k]) return;
+    state[k] = Math.min(3, Math.max(0, state[k] + d[k]));
+    msgs.push((d[k] > 0 ? '+' : '') + d[k] + ' ' + LABEL[k]);
+  });
+  updateHUD();
+  if (msgs.length) showPopup(msgs.join('  '));
+}
+
+function showSection(id) {
+  document.querySelectorAll('#event-area section, #clear, #gameover').forEach(function(s) {
+    s.classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+  var m = id.match(/^ev(.+?)-/);
+  var ev = m && registry[m[1]];
+  document.getElementById('illust').innerHTML = ev && ev.img ? '<img src="'+ev.img+'" alt="">' : '';
+}
+
+function nextEvent(num) {
+  if (++orderPos >= order.length) { showSection('clear'); return; }
+  showSection('ev'+order[orderPos]+'-puzzle');
+  bumpPage();
+}
+
+function startRun() {
+  order = Object.keys(registry);
+  for (var i = order.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = order[i]; order[i] = order[j]; order[j] = t;
+  }
+  orderPos = 0;
+  showSection('ev'+order[0]+'-puzzle');
+}
+
+function applyAndNext(d, nextNum) {
+  applyStats(d);
+  if (state.hp <= 0) { showSection('gameover'); return; }
+  nextEvent(nextNum);
+}
+
+function bumpPage() {
+  var el = document.getElementById('pg');
+  el.textContent = parseInt(el.textContent) + 1;
+}
+
+/* ── 동적 렌더링 ── */
+function renderEvent(ev) {
+  var area = document.getElementById('event-area');
+  stepIdx[ev.id] = 0;
+
+  /* 퍼즐 섹션 */
+  var puzzle = document.createElement('section');
+  puzzle.id = 'ev'+ev.id+'-puzzle';
+
+  var stepsDiv = document.createElement('div');
+  stepsDiv.id = 'ev'+ev.id+'-steps';
+  var lineP = document.createElement('p');
+  lineP.className = 'text';
+  lineP.id = 'ev'+ev.id+'-line';
+  lineP.textContent = ev.steps[0].text;
+  var btn = document.createElement('button');
+  btn.className = 'choice';
+  btn.id = 'ev'+ev.id+'-btn';
+  btn.textContent = ev.steps[0].btn;
+  btn.onclick = function() { advanceStep(ev.id); };
+  stepsDiv.appendChild(lineP);
+  stepsDiv.appendChild(btn);
+
+  var inputDiv = document.createElement('div');
+  inputDiv.id = 'ev'+ev.id+'-input';
+  inputDiv.style.display = 'none';
+  inputDiv.innerHTML =
+    '<div class="obs-box">'+ev.obs+'</div>' +
+    '<div class="puzzle-box">'+ev.puzzle+
+      '<div class="input-row">'+
+        '<input id="ans'+ev.id+'" type="number">'+
+        '<span class="unit">'+ev.unit+'</span>'+
+        '<button class="confirm" onclick="checkAnswer('+ev.id+')">확인</button>'+
+      '</div>'+
+    '</div>';
+
+  puzzle.appendChild(stepsDiv);
+  puzzle.appendChild(inputDiv);
+  area.appendChild(puzzle);
+
+  /* 결과 섹션들 */
+  var r = ev.results;
+  if (r.ok)    area.appendChild(makeResult(ev, 'ok',    r.ok,    true));
+  if (r.fast)  area.appendChild(makeResult(ev, 'fast',  r.fast,  false));
+  if (r.slow)  area.appendChild(makeResult(ev, 'slow',  r.slow,  false));
+  if (r.wrong) area.appendChild(makeResult(ev, 'wrong', r.wrong, false));
+}
+
+function makeResult(ev, key, data, isOk) {
+  var sec = document.createElement('section');
+  sec.id = 'ev'+ev.id+'-'+key;
+  var p = document.createElement('p');
+  p.className = isOk ? 'result-ok' : 'result-no';
+  p.textContent = data.text;
+  sec.appendChild(p);
+
+  if (isOk && data.reward) {
+    var box = document.createElement('div');
+    box.className = 'reward-box';
+    box.textContent = '✔ ' + statLabel(data.reward);
+    sec.appendChild(box);
+    var nb = document.createElement('button');
+    nb.className = 'next-btn';
+    nb.textContent = '다음 장소로 이동한다.';
+    nb.onclick = function() { applyStats(data.reward); nextEvent(ev.next); };
+    sec.appendChild(nb);
+  } else if (!isOk && data.penalty) {
+    var box = document.createElement('div');
+    box.className = 'penalty-box';
+    box.textContent = '✘ ' + statLabel(data.penalty);
+    sec.appendChild(box);
+    var nb = document.createElement('button');
+    nb.className = 'next-btn';
+    nb.textContent = '다음 장소로 이동한다.';
+    nb.onclick = function() { applyAndNext(data.penalty, ev.next); };
+    sec.appendChild(nb);
+  }
+  return sec;
+}
+
+function statLabel(d) {
+  var names = { hp:'체력', mental:'멘탈', money:'돈' };
+  return Object.keys(d).map(function(k) {
+    return names[k] + ' ' + (d[k] > 0 ? '+' : '') + d[k];
+  }).join(' · ');
+}
+
+function advanceStep(evId) {
+  var ev  = registry[evId];
+  var idx = ++stepIdx[evId];
+  if (idx < ev.steps.length) {
+    document.getElementById('ev'+evId+'-line').textContent = ev.steps[idx].text;
+    document.getElementById('ev'+evId+'-btn').textContent  = ev.steps[idx].btn;
+  } else {
+    document.getElementById('ev'+evId+'-steps').style.display = 'none';
+    document.getElementById('ev'+evId+'-input').style.display = 'block';
+  }
+}
+
+function checkAnswer(evId) {
+  var ev = registry[evId];
+  var v  = Number(document.getElementById('ans'+evId).value);
+  bumpPage();
+  if (ev.type === 'speed') {
+    if (v === ev.answer)    { applyStats(ev.results.ok.reward); showSection('ev'+evId+'-ok'); }
+    else if (v > ev.answer) { showSection('ev'+evId+'-fast'); }
+    else                    { showSection('ev'+evId+'-slow'); }
+  } else {
+    if (v === ev.answer) { showSection('ev'+evId+'-ok'); }
+    else                 { showSection('ev'+evId+'-wrong'); }
+  }
+}
+
+function restart() {
+  state = { hp:2, mental:2, money:2 };
+  updateHUD();
+  document.getElementById('pg').textContent = '1';
+  Object.keys(registry).forEach(function(id) {
+    stepIdx[id] = 0;
+    var ev = registry[id];
+    document.getElementById('ev'+id+'-line').textContent = ev.steps[0].text;
+    document.getElementById('ev'+id+'-btn').textContent  = ev.steps[0].btn;
+    document.getElementById('ev'+id+'-steps').style.display = 'block';
+    document.getElementById('ev'+id+'-input').style.display = 'none';
+    if (document.getElementById('ans'+id)) document.getElementById('ans'+id).value = '';
+  });
+  startRun();
+}
+
+updateHUD();
+</script>
+
+<!-- 사건 파일 순서대로 로드 -->
+<script src="ev01.js"></script>
+<script src="ev02.js"></script>
+<script>
+/* 첫 번째 사건 표시 */
+startRun();
+</script>
